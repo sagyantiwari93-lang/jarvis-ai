@@ -162,7 +162,7 @@ function clearChat() {
   lastReply = "";
   localStorage.removeItem("jarvisHistory");
   speechSynthesis.cancel();
-}
+
 
 // Welcome
 if (saved.length === 0) {
