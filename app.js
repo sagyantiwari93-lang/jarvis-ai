@@ -1,4 +1,3 @@
-
 const promptBox = document.querySelector("#prompt");
 const messages = document.querySelector("#messages");
 
