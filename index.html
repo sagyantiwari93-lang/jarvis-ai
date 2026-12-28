@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#06101d"><title>J.A.R.V.I.S. | AI Assistant</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><div class="reactor small"><span></span></div><div><b>J.A.R.V.I.S.</b><small>PERSONAL AI SYSTEM</small></div></div>
+    <button class="newchat" id="newChat">＋ New conversation</button>
+    <p class="label">YOUR WORKSPACE</p>
+    <button class="nav active">◈ <span>AI Chat</span></button>
+    <button class="nav" id="historyBtn">◷ <span>Chat history</span></button>
+    <p class="label">COMMAND CENTER</p>
+    <button class="nav tool" data-tool="Web research">⌕ <span>Web research</span></button>
+    <button class="nav tool" data-tool="Writing assistant">✎ <span>Writing assistant</span></button>
+    <button class="nav tool" data-tool="Code assistant">⌘ <span>Code assistant</span></button>
+    <button class="nav tool" data-tool="Translation">⇄ <span>Translation</span></button>
+    <button class="nav tool" data-tool="Math solver">∑ <span>Math solver</span></button>
+    <div class="sidebottom"><div class="online"><i></i> Interface online</div><div class="creator">Made by <b>Sagyan Tiwari</b></div></div>
+  </aside>
+  <main>
+    <header><div><small class="eyebrow">PERSONAL AI • SECURE INTERFACE</small><h1>Good evening, <span>Boss.</span></h1><p>JARVIS is ready. What can I help you with today?</p></div><div class="status"><i></i> SYSTEM READY</div></header>
+    <section class="center">
+      <div class="reactor"><div class="ring"></div><span></span><b>J</b></div>
+      <h2>At your service, Boss.</h2><p class="sub">Ask me anything. Let's get things done.</p>
+      <div class="suggestions"><button class="suggest">✦ Help me research a topic</button><button class="suggest">⌘ Write or debug code</button><button class="suggest">✎ Draft something for me</button></div>
+    </section>
+    <section class="messages" id="messages" aria-live="polite"></section>
+    <div class="composer">
+      <div class="attachrow"><span>◇ JARVIS CHAT</span><span id="voiceState">VOICE READY • browser support</span></div>
+      <textarea id="prompt" rows="2" placeholder="Message JARVIS… (Enter to send, Shift+Enter for new line)"></textarea>
+      <div class="controls"><div><button id="mic" title="Voice input">🎙 Voice</button><button id="speak" title="Read latest reply">🔊 Speak</button><button id="stop" title="Stop speaking">■ Stop</button></div><button class="send" id="send">Send <span>➤</span></button></div>
+      <div class="disclaimer">Demo interface: AI replies require a secure backend connection. Do not enter passwords or sensitive information.</div>
+    </div>
+  </main>
+  <aside class="rightpanel"><div class="paneltitle">SYSTEM OVERVIEW <span>●</span></div><div class="orbmini"><div class="reactor mini"><span></span><b>J</b></div></div><h3>JARVIS CORE</h3><p class="muted">Personal assistant interface</p><div class="meter"><span>Interface</span><b>ONLINE</b><div><i style="width:100%"></i></div></div><div class="meter"><span>AI Backend</span><b class="pending">NOT CONNECTED</b><div><i style="width:22%"></i></div></div><div class="meter"><span>Voice controls</span><b>LOCAL BROWSER</b><div><i style="width:65%"></i></div></div><div class="note">Connect a secure AI backend to enable real intelligent responses. Browser speech features depend on device and browser.</div><div class="rightcredit">J.A.R.V.I.S. <small>Made by Sagyan Tiwari</small></div></aside>
+</div>
+<script src="app.js"></script>
+</body></html>
