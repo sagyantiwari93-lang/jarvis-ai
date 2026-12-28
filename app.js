@@ -4,33 +4,45 @@ const messages = document.querySelector("#messages");
 
 let lastReply = "";
 let saved = JSON.parse(localStorage.getItem("jarvisHistory") || "[]");
+let recognition = null;
+let speaking = false;
 
 function bubble(who, text, isUser = false) {
   const d = document.createElement("div");
-  d.className = "bubble" + (isUser ? " user" : "");
+  d.className = isUser ? "user-message" : "bot-message";
 
-  const label = document.createElement("div");
-  label.className = "who";
-  label.textContent = who;
+  const name = document.createElement("strong");
+  name.textContent = who;
 
-  const body = document.createElement("div");
-  body.textContent = text;
+  const content = document.createElement("div");
+  content.textContent = text;
 
-  d.append(label, body);
-  messages.append(d);
+  d.appendChild(name);
+  d.appendChild(content);
+  messages.appendChild(d);
+
   messages.scrollTop = messages.scrollHeight;
 
   return d;
 }
 
+// Restore previous chat
+saved.forEach(item => {
+  bubble("BOSS", item.q, true);
+  bubble("J.A.R.V.I.S.", item.a);
+});
+
+// Send message to AI
 async function send() {
   const text = promptBox.value.trim();
+
   if (!text) return;
 
   promptBox.value = "";
+
   bubble("BOSS", text, true);
 
-  const loading = bubble("J.A.R.V.I.S.", "Connecting...");
+  const loading = bubble("J.A.R.V.I.S.", "Thinking...");
 
   try {
     const response = await fetch(
@@ -40,19 +52,27 @@ async function send() {
         headers: {
           "Content-Type": "application/json"
         },
-        body: JSON.stringify({ message: text })
+        body: JSON.stringify({
+          message: text
+        })
       }
     );
 
+    const data = await response.json();
+
     if (!response.ok) {
-      throw new Error("Server error: " + response.status);
+      throw new Error(
+        data.details || data.error || "Server error " + response.status
+      );
     }
 
-    const data = await response.json();
-    lastReply = data.reply || "No response received.";
+    lastReply =
+      data.reply ||
+      data.response ||
+      "AI returned an empty reply.";
 
   } catch (error) {
-    lastReply = "Connection error. Please try again.";
+    lastReply = "JARVIS ERROR: " + error.message;
   }
 
   loading.querySelector("div:last-child").textContent = lastReply;
@@ -63,126 +83,91 @@ async function send() {
     time: Date.now()
   });
 
-  localStorage.setItem("jarvisHistory", JSON.stringify(saved));
+  localStorage.setItem(
+    "jarvisHistory",
+    JSON.stringify(saved)
+  );
+
+  messages.scrollTop = messages.scrollHeight;
 }
 
-document.querySelector("#send").onclick = send;
-
-promptBox.addEventListener("keydown", e => {
-  if (e.key === "Enter" && !e.shiftKey) {
-    e.preventDefault();
-    send();
-  }
-});
-
-document.querySelectorAll(".suggest").forEach(b => {
-  b.onclick = () => {
-    promptBox.value = b.textContent.replace(/^.+? /, "");
-    promptBox.focus();
-  };
-});
-
-document.querySelector("#newChat").onclick = () => {
-  messages.innerHTML = "";
-  promptBox.value = "";
-  lastReply = "";
-};
-
-document.querySelector("#historyBtn").onclick = () => {
-  messages.innerHTML = "";
-
-  if (!saved.length) {
-    bubble("J.A.R.V.I.S.", "No saved conversations yet.");
-    return;
-  }
-
-  saved.slice(-20).forEach(x => {
-    bubble("BOSS", x.q, true);
-    bubble("J.A.R.V.I.S.", x.a);
+// Enter to send
+if (promptBox) {
+  promptBox.addEventListener("keydown", event => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      send();
+    }
   });
-};
+}
 
-document.querySelectorAll(".tool").forEach(b => {
-  b.onclick = () => {
-    promptBox.value =
-      `Help me with ${b.dataset.tool.toLowerCase()}: `;
-    promptBox.focus();
-  };
-});
+// Voice input
+const SpeechRecognition =
+  window.SpeechRecognition ||
+  window.webkitSpeechRecognition;
 
-let recognition;
-
-const mic = document.querySelector("#mic");
-const state = document.querySelector("#voiceState");
-
-if ("webkitSpeechRecognition" in window ||
-    "SpeechRecognition" in window) {
-
-  const SR =
-    window.SpeechRecognition ||
-    window.webkitSpeechRecognition;
-
-  recognition = new SR();
-  recognition.lang = "en-GB";
+if (SpeechRecognition) {
+  recognition = new SpeechRecognition();
+  recognition.continuous = false;
   recognition.interimResults = false;
+  recognition.lang = "en-US";
 
-  recognition.onstart = () => {
-    state.textContent = "LISTENING...";
-  };
-
-  recognition.onresult = e => {
-    promptBox.value = e.results[0][0].transcript;
-    state.textContent = "VOICE READY";
-  };
-
-  recognition.onerror = () => {
-    state.textContent = "MIC ERROR / PERMISSION";
-  };
-
-  recognition.onend = () => {
-    state.textContent = "VOICE READY";
-  };
-
-  mic.onclick = () => recognition.start();
-
-} else {
-  mic.onclick = () => {
-    state.textContent = "VOICE INPUT NOT SUPPORTED";
+  recognition.onresult = event => {
+    promptBox.value = event.results[0][0].transcript;
+    send();
   };
 }
 
-document.querySelector("#speak").onclick = () => {
-  if (!lastReply) {
-    state.textContent = "NO REPLY TO SPEAK";
+function startListening() {
+  if (!recognition) {
+    bubble("J.A.R.V.I.S.", "Voice input is not supported in this browser.");
     return;
   }
 
-  if (!("speechSynthesis" in window)) {
-    state.textContent = "SPEECH NOT SUPPORTED";
-    return;
-  }
+  recognition.start();
+}
+
+// Speak reply
+function speakReply() {
+  if (!lastReply) return;
 
   speechSynthesis.cancel();
 
-  const u = new SpeechSynthesisUtterance(lastReply);
-  u.lang = "en-GB";
+  const utterance = new SpeechSynthesisUtterance(lastReply);
+  utterance.lang = "en-GB";
+  utterance.rate = 1;
+  utterance.pitch = 1;
 
-  const voices = speechSynthesis.getVoices();
+  utterance.onstart = () => speaking = true;
+  utterance.onend = () => speaking = false;
 
-  const v = voices.find(x =>
-    /en-GB/i.test(x.lang) &&
-    /male|daniel|george/i.test(x.name)
-  ) || voices.find(x => /en-GB/i.test(x.lang));
+  speechSynthesis.speak(utterance);
+}
 
-  if (v) u.voice = v;
-
-  u.onstart = () => state.textContent = "SPEAKING...";
-  u.onend = () => state.textContent = "VOICE READY";
-
-  speechSynthesis.speak(u);
-};
-
-document.querySelector("#stop").onclick = () => {
+// Stop voice
+function stopSpeaking() {
   speechSynthesis.cancel();
-  state.textContent = "SPEECH STOPPED";
-};
+  speaking = false;
+}
+
+// Replay voice
+function replayReply() {
+  speakReply();
+}
+
+// Clear chat
+function clearChat() {
+  messages.innerHTML = "";
+  saved = [];
+  lastReply = "";
+  localStorage.removeItem("jarvisHistory");
+  speechSynthesis.cancel();
+}
+
+// Welcome
+if (saved.length === 0) {
+  bubble(
+    "J.A.R.V.I.S.",
+    "Hello Boss. JARVIS systems are ready. How may I assist you?"
+  );
+}
